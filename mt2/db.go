@@ -110,6 +110,74 @@ func (db *MovieDB) FindByID(ctx context.Context, id int) (Movie, error) {
 	return m, nil
 }
 
+func (db *MovieDB) Find(ctx context.Context, q MoviesQuery) ([]Movie, error) {
+	log.Println(q)
+	sql := `
+		WITH
+			movie_actors AS (
+				SELECT ma.movie_id, JSONB_AGG (
+						JSONB_BUILD_OBJECT (
+							'id', a.id, 'firstName', a.first_name, 'lastName', a.last_name
+						)
+					) AS actors
+				FROM movies_actors ma
+					JOIN actors a ON ma.actor_id = a.id
+				GROUP BY
+					ma.movie_id
+			)
+		SELECT
+			m.id,
+			m.title,
+			m.release_date,
+			m.rating,
+			JSONB_BUILD_OBJECT (
+				'id',
+				d.id,
+				'firstName',
+				d.first_name,
+				'lastName',
+				d.last_name
+			) AS director,
+			g.name AS genre,
+			ma.actors
+		FROM
+			movies m
+			JOIN directors d ON d.id = m.director_id
+			JOIN genres g ON g.id = m.genre_id
+			JOIN movie_actors ma ON ma.movie_id = m.id
+		WHERE
+			(CAST($1 AS TEXT) IS NULL OR LOWER(m.title) LIKE '%' || LOWER($1) || '%')
+			AND (CAST($2 AS TEXT) IS NULL OR CAST($2 AS INT) = g.id)
+	`
+	var ms []Movie
+
+	rows, err := db.pool.Query(ctx, sql, q.Title, q.Genre)
+
+	if err != nil {
+		log.Println(err.Error())
+		return nil, errors.New("internal server error")
+	}
+
+	for rows.Next() {
+		var m Movie
+		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseDate, &m.Rating, &m.Director, &m.Genre, &m.Actors)
+
+		if err != nil {
+			log.Println(err.Error())
+			return nil, errors.New("internal server error")
+		}
+
+		ms = append(ms, m)
+	}
+
+	if err := rows.Err(); err != nil {
+		log.Println("rows error:", err)
+		return nil, errors.New("internal server error")
+	}
+
+	return ms, nil
+}
+
 func (db *MovieDB) Close() {
 	db.pool.Close()
 }

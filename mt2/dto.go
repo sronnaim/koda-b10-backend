@@ -8,6 +8,11 @@ type Response struct {
 	Data    any    `json:"data"`
 }
 
+type MoviesQuery struct {
+	Title *string `form:"title"`
+	Genre *int    `form:"genre"`
+}
+
 func RespondWithData(ctx *gin.Context, code int, msg string, data any) {
 	ctx.JSON(code, Response{
 		Success: true,

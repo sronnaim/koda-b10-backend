@@ -21,6 +21,25 @@ func NewRouter() (*gin.Engine, *MovieDB, error) {
 
 	r := gin.Default()
 
+	r.GET("/movies", func(ctx *gin.Context) {
+		var q MoviesQuery
+		err := ctx.ShouldBindQuery(&q)
+		if err != nil {
+			log.Println(err.Error())
+			RespondWithError(ctx, http.StatusBadRequest, "invalid queries")
+			return
+		}
+
+		movies, err := db.Find(ctx, q)
+
+		if err != nil {
+			RespondWithError(ctx, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		RespondWithData(ctx, http.StatusOK, "OK", movies)
+	})
+
 	r.GET("/movies/:id", func(ctx *gin.Context) {
 		pid := ctx.Param("id")
 		id, err := strconv.ParseInt(pid, 10, 32)
