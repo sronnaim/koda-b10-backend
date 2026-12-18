@@ -40,6 +40,24 @@ func NewRouter() (*gin.Engine, *MovieDB, error) {
 		RespondWithData(ctx, http.StatusOK, "OK", movies)
 	})
 
+	r.POST("/movies", func(ctx *gin.Context) {
+		var m CreateMovieRequest
+		if err := ctx.ShouldBindBodyWithJSON(&m); err != nil {
+			log.Println(err)
+			RespondWithError(ctx, http.StatusBadRequest, "broken data")
+			return
+		}
+
+		mr, err := db.Create(ctx, m)
+
+		if err != nil {
+			RespondWithError(ctx, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		RespondWithData(ctx, http.StatusCreated, "OK", mr)
+	})
+
 	r.GET("/movies/:id", func(ctx *gin.Context) {
 		pid := ctx.Param("id")
 		id, err := strconv.ParseInt(pid, 10, 32)
@@ -60,6 +78,39 @@ func NewRouter() (*gin.Engine, *MovieDB, error) {
 		}
 
 		RespondWithData(ctx, http.StatusOK, "OK", movie)
+	})
+
+	r.PATCH("/movies/:id", func(ctx *gin.Context) {
+		pid := ctx.Param("id")
+		id, err := strconv.ParseInt(pid, 10, 32)
+		if err != nil {
+			log.Println(err.Error())
+			RespondWithError(ctx, http.StatusBadRequest, "invalid movie id")
+			return
+		}
+
+		var mu UpdateMovieRequest
+		err = ctx.ShouldBindBodyWithJSON(&mu)
+		log.Println(mu)
+		if err != nil {
+			log.Println(err.Error())
+			RespondWithError(ctx, http.StatusBadRequest, "bad update request")
+			return
+		}
+
+		nrow, err := db.Update(ctx, int(id), mu)
+
+		if nrow == 0 {
+			RespondWithError(ctx, http.StatusNotFound, "movie does not exist")
+			return
+		}
+
+		if err != nil {
+			RespondWithError(ctx, http.StatusInternalServerError, err.Error())
+			return
+		}
+
+		RespondWithData(ctx, http.StatusOK, "OK", id)
 	})
 
 	return r, db, nil

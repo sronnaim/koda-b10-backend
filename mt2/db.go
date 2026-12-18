@@ -32,13 +32,6 @@ type Director struct {
 	LastName  string `db:"last_name" json:"lastName"`
 }
 
-type IMovieDB interface {
-	FindByID() Movie
-	FindMovie() []Movie
-	AddMovie() int
-	UpdateMovie() int
-}
-
 type MovieDB struct {
 	pool *pgxpool.Pool
 }
@@ -111,7 +104,6 @@ func (db *MovieDB) FindByID(ctx context.Context, id int) (Movie, error) {
 }
 
 func (db *MovieDB) Find(ctx context.Context, q MoviesQuery) ([]Movie, error) {
-	log.Println(q)
 	sql := `
 		WITH
 			movie_actors AS (
@@ -176,6 +168,62 @@ func (db *MovieDB) Find(ctx context.Context, q MoviesQuery) ([]Movie, error) {
 	}
 
 	return ms, nil
+}
+
+func (db *MovieDB) Create(ctx context.Context, m CreateMovieRequest) (CreateMovieResponse, error) {
+	sql := `
+		INSERT INTO
+			movies (
+				title,
+				release_date,
+				rating,
+				director_id,
+				genre_id
+			)
+		VALUES ($1, $2, $3, $4, $5) RETURNING id,
+			title,
+			release_date,
+			rating,
+			director_id,
+			genre_id
+	`
+
+	var mr CreateMovieResponse
+	row := db.pool.QueryRow(ctx, sql, m.Title, m.ReleaseDate, m.Rating, m.DirectorID, m.GenreID)
+
+	if err := row.Scan(&mr.ID, &mr.Title, &mr.ReleaseDate, &mr.Rating, &mr.DirectorID, &mr.GenreID); err != nil {
+		log.Println(err.Error())
+		return CreateMovieResponse{}, errors.New("internal server error")
+	}
+
+	return mr, nil
+}
+
+func (db *MovieDB) Update(ctx context.Context, id int, mu UpdateMovieRequest) (int, error) {
+	sql := `
+		UPDATE movies m
+		SET
+			title = COALESCE($2, m.title),
+			rating = COALESCE($3, m.rating),
+			release_date = COALESCE($4, m.release_date),
+			director_id = COALESCE($5, m.director_id),
+			genre_id = COALESCE($6, m.genre_id)
+		WHERE
+			m.id = $1
+	`
+
+	tag, err := db.pool.Exec(ctx, sql, id, &mu.Title, &mu.Rating, &mu.ReleaseDate, &mu.DirectorID, &mu.GenreID)
+
+	if err != nil {
+		log.Println(err)
+		return 0, errors.New("internal server error")
+	}
+
+	if tag.RowsAffected() == 0 {
+		return 0, nil
+	}
+
+	return id, nil
 }
 
 func (db *MovieDB) Close() {

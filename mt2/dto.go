@@ -1,6 +1,10 @@
 package mt2
 
-import "github.com/gin-gonic/gin"
+import (
+	"time"
+
+	"github.com/gin-gonic/gin"
+)
 
 type Response struct {
 	Success bool   `json:"success"`
@@ -11,6 +15,27 @@ type Response struct {
 type MoviesQuery struct {
 	Title *string `form:"title"`
 	Genre *int    `form:"genre"`
+}
+
+type CreateMovieRequest struct {
+	Title       string    `json:"title" db:"title"`
+	ReleaseDate time.Time `json:"releaseDate" db:"release_date"`
+	Rating      float32   `json:"rating" db:"rating"`
+	DirectorID  int       `json:"directorId" db:"director_id"`
+	GenreID     int       `json:"genreId" db:"genre_id"`
+}
+
+type CreateMovieResponse struct {
+	CreateMovieRequest
+	ID int `json:"id" db:"id"`
+}
+
+type UpdateMovieRequest struct {
+	Title       *string    `json:"title" db:"title"`
+	ReleaseDate *time.Time `json:"releaseDate" db:"release_date"`
+	Rating      *float32   `json:"rating" db:"rating"`
+	DirectorID  *int       `json:"directorId" db:"director_id"`
+	GenreID     *int       `json:"genreId" db:"genre_id"`
 }
 
 func RespondWithData(ctx *gin.Context, code int, msg string, data any) {
