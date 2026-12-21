@@ -68,6 +68,8 @@ func (mr *MovieRepo) Find(ctx context.Context, q dto.MoviesQuery) ([]model.Movie
 		return nil, errors.New("internal server error")
 	}
 
+	defer rows.Close()
+
 	for rows.Next() {
 		var m model.Movie
 		err := rows.Scan(&m.ID, &m.Title, &m.ReleaseDate, &m.Rating, &m.Director, &m.Genre, &m.Actors)
