@@ -1,12 +1,12 @@
-package mt2
+package app
 
 import (
 	"log"
 
 	"github.com/gin-gonic/gin"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/sronnaim/koda-b10-backend/internal/mt2/config"
-	"github.com/sronnaim/koda-b10-backend/internal/mt2/router"
+	"github.com/sronnaim/koda-b10-backend/internal/config"
+	"github.com/sronnaim/koda-b10-backend/internal/router"
 )
 
 type App struct {
@@ -15,15 +15,14 @@ type App struct {
 }
 
 func NewApp() (*App, error) {
-	db, err := config.NewDB("postgresql://yusron:secret@localhost:5444/mydb")
+	db, err := config.DbConn()
 	if err != nil {
 		log.Println(err.Error())
 		return nil, err
 	}
 
-	r := gin.Default()
+	r := router.NewAppRouter(db)
 
-	router.InitMovieController(r, db)
 	return &App{
 		r:  r,
 		db: db,
@@ -31,9 +30,6 @@ func NewApp() (*App, error) {
 }
 
 func (app *App) Run() {
+	defer app.db.Close()
 	app.r.Run()
-}
-
-func (app *App) Close() {
-	app.db.Close()
 }
