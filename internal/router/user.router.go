@@ -17,6 +17,6 @@ func initUserRouter(r *gin.Engine, ur *repo.UserRepo) {
 	g.GET("", uc.UsersGETHandler)
 	g.POST("", uc.UsersPOSTHandler)
 	g.GET("/:id", uc.UsersIDGETHandler)
-	g.POST("/:id", uc.UsersIDPOSTHandler)
+	g.PATCH("/:id", uc.UsersIDPATCHHandler)
 	g.DELETE("/:id", uc.UsersIDDELHandler)
 }

@@ -98,7 +98,7 @@ func (uc UserController) UsersPOSTHandler(ctx *gin.Context) {
 	r.RespondWithData(ctx, http.StatusCreated, "user created", id)
 }
 
-func (uc UserController) UsersIDPOSTHandler(ctx *gin.Context) {
+func (uc UserController) UsersIDPATCHHandler(ctx *gin.Context) {
 	id := ctx.Param("id")
 	var up dto.UpdateUserBody
 	err := ctx.ShouldBindBodyWithJSON(&up)
