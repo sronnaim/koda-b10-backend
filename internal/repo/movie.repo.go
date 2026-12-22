@@ -40,18 +40,16 @@ func (mr *MovieRepo) Find(ctx context.Context, q dto.GetMoviesQuery) ([]model.Mo
 			movies m
 			JOIN directors d ON d.id = m.director_id
 			JOIN genres g ON g.id = m.genre_id
-			JOIN movies_actors ma ON ma.movie_id = m.id
-			JOIN actors a ON a.id = ma.actor_id
-		WHERE (
-				CAST($1 AS INT) IS NULL OR m.id = $1
+			LEFT JOIN movies_actors ma ON ma.movie_id = m.id
+			LEFT JOIN actors a ON a.id = ma.actor_id
+		WHERE
+			(
+				CAST($1 AS TEXT) IS NULL
+				OR LOWER(m.title) LIKE '%' || LOWER($1) || '%'
 			)
 			AND (
 				CAST($2 AS TEXT) IS NULL
-				OR LOWER(m.title) LIKE '%' || LOWER($2) || '%'
-			)
-			AND (
-				CAST($3 AS TEXT) IS NULL
-				OR CAST($3 AS INT) = g.id
+				OR CAST($2 AS INT) = g.id
 			)
 		ORDER BY m.id ASC
 	`
@@ -69,7 +67,7 @@ func (mr *MovieRepo) Find(ctx context.Context, q dto.GetMoviesQuery) ([]model.Mo
 	for rows.Next() {
 		var m model.MovieWithRelations
 		dest := []any{&m.MovieID, &m.MovieTitle, &m.ReleaseDate, &m.Rating, &m.DirectorID, &m.DirectorFirstName, &m.DirectorLastName, &m.GenreID, &m.GenreName, &m.ActorID, &m.ActorFirstName, &m.ActorLastName, &m.ActorRole}
-		err := rows.Scan(dest)
+		err := rows.Scan(dest...)
 
 		if err != nil {
 			log.Println(err.Error())
@@ -120,8 +118,8 @@ func (mr *MovieRepo) FindByID(ctx context.Context, id int) ([]model.MovieWithRel
 			movie m
 			JOIN directors d ON d.id = m.director_id
 			JOIN genres g ON g.id = m.genre_id
-			JOIN movies_actors ma ON ma.movie_id = m.movie_id
-			JOIN actors a ON a.id = ma.actor_id
+			LEFT JOIN movies_actors ma ON ma.movie_id = m.movie_id
+			LEFT JOIN actors a ON a.id = ma.actor_id
 	`
 
 	rows, err := mr.pool.Query(ctx, sql, id)

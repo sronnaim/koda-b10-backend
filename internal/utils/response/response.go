@@ -18,7 +18,6 @@ func RespondWithData(ctx *gin.Context, code int, msg string, data any) {
 
 func RespondWithError(ctx *gin.Context, code int, msg string) {
 	ctx.JSON(code, Response{
-		Success: false,
-		Msg:     msg,
+		Msg: msg,
 	})
 }

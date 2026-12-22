@@ -10,9 +10,9 @@ type Movie struct {
 }
 
 type Actor struct {
-	ActorID        int    `db:"actor_id"`
-	ActorFirstName string `db:"actor_first_name"`
-	ActorLastName  string `db:"actor_last_name"`
+	ActorID        *int    `db:"actor_id"`
+	ActorFirstName *string `db:"actor_first_name"`
+	ActorLastName  *string `db:"actor_last_name"`
 }
 
 type Genre struct {
@@ -29,7 +29,7 @@ type Director struct {
 type MovieWithRelations struct {
 	Movie
 	Actor
-	ActorRole string `db:"role"`
+	ActorRole *string `db:"role"`
 	Genre
 	Director
 }
