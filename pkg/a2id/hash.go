@@ -70,25 +70,15 @@ func (h *HashConfig) ComparePwd(hashedPwd, password string) error {
 		return ErrMismatchedVersion
 	}
 
-	var memory, iterations uint32
-	var threads uint8
-
 	n, err := fmt.Sscanf(
 		parts[3],
 		"m=%d,t=%d,p=%d",
-		&memory,
-		&iterations,
-		&threads,
+		&h.memory,
+		&h.time,
+		&h.threads,
 	)
 
 	if err != nil || n != 3 {
-		return ErrInvalidConfig
-	}
-
-	// Apply parameter bounds before allocating memory.
-	if memory < 8 || memory > 262144 ||
-		iterations < 1 || iterations > 10 ||
-		threads < 1 || threads > 8 {
 		return ErrInvalidConfig
 	}
 
@@ -102,17 +92,12 @@ func (h *HashConfig) ComparePwd(hashedPwd, password string) error {
 		return ErrInvalidEncoding
 	}
 
-	if len(salt) < 8 || len(salt) > 64 ||
-		len(hash) < 16 || len(hash) > 64 {
-		return ErrInvalidConfig
-	}
-
 	newHash := argon2.IDKey(
 		[]byte(password),
 		salt,
-		iterations,
-		memory,
-		threads,
+		h.time,
+		h.memory,
+		h.threads,
 		uint32(len(hash)),
 	)
 
